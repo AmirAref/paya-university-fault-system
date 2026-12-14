@@ -33,6 +33,48 @@
 
 ---
 
+## راه‌اندازی، اجرا و آزمون
+
+### ۱. نصب وابستگی‌ها
+```bash
+uv sync
+```
+
+### ۲. اجرای برنامه
+```bash
+uv run fastapi dev src/main.py
+```
+پس از اجرا، مستندات تعاملی API در نشانی `http://127.0.0.1:8000/docs` در دسترس است. در محیط توسعه (`dev`) حساب‌های نمونه زیر به‌صورت خودکار ساخته می‌شوند (رمز عبور مشترک: `PayaPassword123!`):
+- `student1`، `student2` (`STUDENT`)
+- `prof1` (`PROFESSOR`)
+- `staff1` (`FACILITIES_STAFF`)
+- `tech1` (`TECHNICIAN`)
+- `manager1` (`MANAGER`)
+
+قابلیت‌های پیاده‌سازی‌شده در این مرحله:
+- `POST /login/access-token` و `GET /users/me`: ورود با نام کاربری و دریافت توکن JWT (`US-15`)
+- `POST /reports`: ثبت گزارش خرابی توسط دانشجو یا استاد با اعتبارسنجی فیلدها و ثبت تاریخچه (`US-01`)
+- `GET /reports/me` و `GET /reports/{report_no}`: مشاهده گزارش‌های ثبت‌شده با کنترل دسترسی (`US-03`)
+
+### ۳. اجرای تست‌ها و بررسی کیفیت کد
+```bash
+uv run pytest -v
+uv run ruff check src tests
+uv run pyright
+```
+
+### ۴. محل ذخیرهٔ داده‌ها و مشاهدهٔ مستقیم پایگاه‌داده
+داده‌های برنامه در فایل SQLite به مسیر زیر ذخیره می‌شوند:
+- `data/paya.db`
+
+برای مشاهدهٔ مستقیم داده‌های ذخیره‌شده پس از بسته شدن برنامه می‌توان از ابزارهایی مانند **DB Browser for SQLite** یا خط فرمان `sqlite3` استفاده کرد:
+```bash
+sqlite3 data/paya.db "SELECT id, report_no, title, equipment_type, status, location_text FROM fault_reports;"
+sqlite3 data/paya.db "SELECT id, report_id, action_code, actor_id, occurred_at FROM report_history;"
+```
+
+---
+
 ## نحوه همکاری
 
 هر عضو تیم با اکانت شخصی خود محتوا را اضافه یا اصلاح می‌کند تا تاریخچه Commitها نشان‌دهندهٔ سهم هر نفر باشد.
