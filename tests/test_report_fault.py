@@ -3,6 +3,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.exceptions import ErrorCode
 from src.reports.models import FaultReport, ReportHistory
 from src.users.models import User
 from tests.conftest import get_auth_headers
@@ -78,7 +79,12 @@ async def test_submit_fault_report_title_151_chars_rejected(
         headers=headers,
     )
     assert response.status_code == 422
-    assert response.json()["detail"] == "حداکثر طول عنوان ۱۵۰ کاراکتر است"
+    assert response.json() == {
+        "code": ErrorCode.TITLE_TOO_LONG,
+        "detail": "Title must be at most 150 characters",
+        "field": "title",
+        "params": {"max_length": 150},
+    }
 
     saved = list(await db_session.scalars(select(FaultReport)))
     assert saved == []
@@ -113,7 +119,11 @@ async def test_submit_fault_report_blank_fields_rejected(
 
     response = await client.post("/reports", json=payload, headers=headers)
     assert response.status_code == 422
-    assert response.json()["detail"] == "این فیلد الزامی است"
+    assert response.json() == {
+        "code": ErrorCode.REQUIRED_FIELD,
+        "detail": "This field is required",
+        "field": field,
+    }
 
     saved = list(await db_session.scalars(select(FaultReport)))
     assert saved == []
@@ -136,6 +146,7 @@ async def test_submit_fault_report_invalid_equipment_type_rejected(
         headers=headers,
     )
     assert response.status_code == 422
+    assert response.json()["code"] == ErrorCode.VALIDATION_ERROR
     saved = list(await db_session.scalars(select(FaultReport)))
     assert saved == []
 
@@ -158,4 +169,4 @@ async def test_submit_fault_report_forbidden_for_non_reporters(
         headers=headers,
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "دسترسی مجاز نیست"
+    assert response.json()["code"] == ErrorCode.FORBIDDEN

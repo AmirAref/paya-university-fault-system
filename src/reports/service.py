@@ -1,9 +1,8 @@
-from src.core.exceptions import InsufficientPrivilegesError
+from src.core.exceptions import InsufficientPrivilegesError, RequiredFieldError
 from src.reports.enums import ActionCode, ReportStatus
 from src.reports.exceptions import (
     LocationTooLongError,
     ReportNotFoundError,
-    RequiredFieldError,
     TitleTooLongError,
 )
 from src.reports.models import FaultReport, ReportHistory
@@ -35,12 +34,16 @@ class FaultReportService:
         description = payload.description.strip()
         location_text = payload.location_text.strip()
 
-        if not title or not description or not location_text:
-            raise RequiredFieldError()
+        if not title:
+            raise RequiredFieldError(field="title")
+        if not description:
+            raise RequiredFieldError(field="description")
+        if not location_text:
+            raise RequiredFieldError(field="location_text")
         if len(title) > MAX_TITLE_LENGTH:
-            raise TitleTooLongError()
+            raise TitleTooLongError(MAX_TITLE_LENGTH)
         if len(location_text) > MAX_LOCATION_LENGTH:
-            raise LocationTooLongError()
+            raise LocationTooLongError(MAX_LOCATION_LENGTH)
 
         report_no = await self._repository.next_report_no()
         report = FaultReport(

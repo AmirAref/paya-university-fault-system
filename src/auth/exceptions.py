@@ -1,29 +1,30 @@
-from src.core.exceptions import AppError
+from src.core.exceptions import AppError, ErrorCode
 
 
 class InvalidCredentialsError(AppError):
     def __init__(self) -> None:
         super().__init__(
             status_code=401,
-            detail="نام کاربری یا رمز عبور اشتباه است",
+            code=ErrorCode.INVALID_CREDENTIALS,
+            detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
 
-class MissingLoginFieldError(AppError):
-    def __init__(self) -> None:
-        super().__init__(status_code=422, detail="این فیلد الزامی است")
-
-
 class InactiveUserError(AppError):
     def __init__(self) -> None:
-        super().__init__(status_code=400, detail="حساب کاربری غیرفعال است")
+        super().__init__(
+            status_code=400,
+            code=ErrorCode.INACTIVE_USER,
+            detail="Inactive user",
+        )
 
 
 class CredentialsValidationError(AppError):
     def __init__(self) -> None:
         super().__init__(
             status_code=401,
-            detail="اعتبارسنجی نشست انجام نشد",
+            code=ErrorCode.INVALID_TOKEN,
+            detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )

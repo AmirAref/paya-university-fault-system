@@ -1,12 +1,9 @@
 from datetime import timedelta
 
-from src.auth.exceptions import (
-    InactiveUserError,
-    InvalidCredentialsError,
-    MissingLoginFieldError,
-)
+from src.auth.exceptions import InactiveUserError, InvalidCredentialsError
 from src.auth.schemas import Token
 from src.core.config import settings
+from src.core.exceptions import RequiredFieldError
 from src.core.security import create_access_token, verify_password
 from src.users.models import User
 from src.users.repository import UserRepository
@@ -19,8 +16,10 @@ class AuthService:
         self._user_repository = user_repository
 
     async def authenticate(self, username: str, password: str) -> User:
-        if not username.strip() or not password:
-            raise MissingLoginFieldError()
+        if not username.strip():
+            raise RequiredFieldError(field="username")
+        if not password:
+            raise RequiredFieldError(field="password")
         user = await self._user_repository.get_by_username(username.strip())
         if not user or not verify_password(password, user.password_hash):
             raise InvalidCredentialsError()

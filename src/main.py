@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,7 +12,7 @@ from fastapi.routing import APIRoute
 from src.auth.router import router as auth_router
 from src.core.config import settings
 from src.core.database import Session
-from src.core.exceptions import AppError
+from src.core.exceptions import AppError, ErrorCode
 from src.core.init_db import create_tables, init_db
 from src.core.logging import configure_logging
 from src.reports.router import router as reports_router
@@ -64,9 +65,17 @@ app.add_middleware(
 
 @app.exception_handler(AppError)
 async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    content: dict[str, Any] = {
+        "code": exc.code,
+        "detail": exc.detail,
+    }
+    if exc.field is not None:
+        content["field"] = exc.field
+    if exc.params is not None:
+        content["params"] = exc.params
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail},
+        content=content,
         headers=exc.headers,
     )
 
@@ -76,12 +85,25 @@ async def validation_error_handler(
     _: Request, exc: RequestValidationError
 ) -> JSONResponse:
     errors = exc.errors()
-    if any(err.get("type") == "missing" for err in errors):
-        return JSONResponse(
-            status_code=422,
-            content={"detail": "این فیلد الزامی است"},
-        )
-    return JSONResponse(status_code=422, content={"detail": errors})
+    for err in errors:
+        if err.get("type") == "missing":
+            loc = err.get("loc", ())
+            field = str(loc[-1]) if loc else None
+            content: dict[str, Any] = {
+                "code": ErrorCode.REQUIRED_FIELD,
+                "detail": "This field is required",
+            }
+            if field is not None:
+                content["field"] = field
+            return JSONResponse(status_code=422, content=content)
+    return JSONResponse(
+        status_code=422,
+        content={
+            "code": ErrorCode.VALIDATION_ERROR,
+            "detail": "Invalid request payload",
+            "errors": errors,
+        },
+    )
 
 
 @app.get("/health", tags=["health"])

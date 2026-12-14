@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.database import build_engine, get_db
+from src.core.exceptions import ErrorCode
 from src.core.init_db import create_tables
 from src.main import app
 from src.reports.models import FaultReport, ReportHistory
@@ -127,7 +128,7 @@ async def test_reporter_isolation_for_my_reports_and_detail(
 
     s2_detail = await client.get(f"/reports/{report_no}", headers=headers_s2)
     assert s2_detail.status_code == 403
-    assert s2_detail.json()["detail"] == "دسترسی مجاز نیست"
+    assert s2_detail.json()["code"] == ErrorCode.FORBIDDEN
 
 
 async def test_report_history_append_only_triggers(
