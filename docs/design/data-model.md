@@ -2,7 +2,7 @@
 
 **تهیه‌کننده:** ارشیا همتی‌زاده  
 **بازبین:** رضا آدوسی  
-**آخرین به‌روزرسانی:** ۱۴۰۵/۰۸/۱۴
+**آخرین به‌روزرسانی:** ۱۴۰۵/۰۸/۱۸
 
 ---
 
@@ -19,13 +19,14 @@
 | # | تصمیم | گزینهٔ جایگزین | دلیل انتخاب | وابسته به |
 |---|---|---|---|---|
 | D1 | دانشجو و استاد در یک جدول `users` با ستون `role_code` | دو جدول جدا یا ارث‌بری جدولی | در همهٔ مستندات، دانشجو و استاد رفتار دادهٔ یکسانی دارند و فقط نقششان متفاوت است | — |
-| D2 | `location_text` به‌صورت متن آزاد | جدول `locations` با ساختمان/طبقه/اتاق | `US-01.feature` محل را به‌صورت **یک فیلد متنی** با مقدار «ساختمان الف - کلاس ۱۰۲» تعریف کرده است | ابهام دامنه در `README.md` |
-| D3 | وضعیت و اولویت و نوع تجهیز و نقش به‌صورت **جدول مرجع** | `ENUM` پایگاه‌داده یا `CHECK` | فهرست وضعیت‌ها و اولویت‌ها در پرسش‌های باز ۳ و ۴ تعریف‌نشده‌اند و باید بدون مهاجرت schema قابل تغییر باشند | پرسش باز ۳ و ۴ |
-| D4 | یک گزارش می‌تواند **چند نتیجهٔ تعمیر** داشته باشد | یک نتیجهٔ واحد | `AD-06` مسیر بازگشت پس از رد را نشان می‌دهد؛ اگر این مسیر تأیید شود، چرخهٔ تعمیر تکرار می‌شود | پرسش باز ۷ |
+| D2 | `location_text` به‌صورت متن آزاد | جدول `locations` با ساختمان/طبقه/اتاق | `US-01.feature` محل را به‌صورت **یک فیلد متنی** با مقدار «ساختمان الف - کلاس ۱۰۲» تعریف کرده است | ابهام دامنه در `requirements-specification.md` |
+| D3 | وضعیت و اولویت و نوع تجهیز و نقش به‌صورت **جدول مرجع** | `ENUM` پایگاه‌داده یا `CHECK` | تغییر برچسب فارسی یا افزودن مقادیر جدید بدون مهاجرت schema؛ هم‌راستا با ۷ وضعیت رسمی | پرسش باز ۳ |
+| D4 | یک گزارش می‌تواند **چند نتیجهٔ تعمیر** داشته باشد | یک نتیجهٔ واحد | در صورت رد تعمیر (`NEEDS_FOLLOWUP`)، چرخهٔ تعمیر تکرار می‌شود (`AD-06`، `US-05`) | — |
 | D5 | تأیید/رد به‌صورت جدول `report_feedbacks` با `UNIQUE (report_id, repair_result_id)` | فقط یک ردیف بازخورد per report | محدودیت یکتا، کلیک دوباره روی «تأیید» را در سطح داده بی‌اثر می‌کند (الزام `US-05.feature`) | — |
 | D6 | حذف فیزیکی گزارش ممنوع؛ آرشیو = وضعیت `CLOSED` | ستون `deleted_at` | `NFR-05` از حذف ناخواسته منع می‌کند و بستن گزارش همان نقش آرشیو را دارد | نیاز به حذف منطقی: پرسش باز ۱۲ |
-| D7 | `version` برای قفل خوش‌بینانه روی `fault_reports` و `users` | قفل بدبینانه | جلوگیری از بازنویسی هم‌زمان تغییرات (مرتبط با الزام idempotent در `US-05.feature`) | — |
+| D7 | `version` برای قفل خوش‌بینانه روی `fault_reports` و `users` | قفل بدبینانه | جلوگیری از بازنویسی هم‌زمان تغییرات (`US-05.feature`، `US-09`) | — |
 | D8 | `report_no` جدا از `id` | استفاده از `id` به‌عنوان شناسه نمایشی | `US-05.feature` از قالب `R-100` استفاده می‌کند و `US-01.feature` «شناسه یکتا» را نمایش می‌دهد | فرمت تولید: پرسش باز ۱۱ |
+| D9 | حداکثر یک تعمیرکار فعال per گزارش و یک نقش per کاربر | چند تخصیص فعال یا چند نقش | هم‌راستا با `US-08` (تخصیص مجدد جایگزین قبلی است) و `class-diagram.md` | — |
 
 ## ۲. فهرست جدول‌ها
 
@@ -85,6 +86,9 @@ erDiagram
     USERS ||--o{ NOTIFICATIONS : "receives"
     FAULT_REPORTS ||--o{ NOTIFICATIONS : "concerns"
     NOTIFICATION_CHANNELS ||--o{ NOTIFICATIONS : "via"
+
+    REPORT_STATUSES ||--o{ REPORT_STATUS_TRANSITIONS : "from"
+    REPORT_STATUSES ||--o{ REPORT_STATUS_TRANSITIONS : "to"
 
     ROLES {
         varchar code PK
@@ -172,6 +176,7 @@ erDiagram
         bigint report_id FK
         bigint technician_id FK
         text description
+        varchar attachment_ref
         timestamptz recorded_at
     }
     REPORT_FEEDBACKS {
@@ -201,6 +206,12 @@ erDiagram
         timestamptz created_at
         timestamptz read_at
     }
+    REPORT_STATUS_TRANSITIONS {
+        varchar from_status_code PK_FK
+        varchar to_status_code PK_FK
+        varchar action_code PK
+        boolean is_enabled
+    }
 ```
 
 ## ۴. جداول مرجع (Lookup)
@@ -224,12 +235,14 @@ erDiagram
 | code | label_fa | sort_order | مستند مرجع |
 |---|---|---|---|
 | `SUBMITTED` | ثبت‌شده | ۱۰ | `US-01.feature`، `US-05.feature` |
-| `ASSIGNED` | ارجاع‌شده | ۲۰ | `US-05.feature` |
+| `ASSIGNED` | ارجاع‌شده | ۲۰ | `US-05.feature`، `US-08` |
 | `IN_REPAIR` | در حال تعمیر | ۳۰ | `US-05.feature`، `US-12` |
-| `REPAIRED` | تعمیر انجام‌شده | ۴۰ | `US-05.feature` |
+| `NEEDS_INFO` | نیازمند اطلاعات تکمیلی | ۳۵ | `US-03`، `US-09`، `US-14` |
+| `REPAIRED` | تعمیر انجام‌شده | ۴۰ | `US-05.feature`، `US-13` |
+| `NEEDS_FOLLOWUP` | نیازمند پیگیری | ۴۵ | `US-05`، `US-09` |
 | `CLOSED` | بسته‌شده | ۵۰ | `US-05.feature` |
 
-> ⚠️ **پرسش باز ۴:** این فهرست از مثال‌های `US-05.feature` استخراج شده و **رسمی نیست**. «باز» (در `FR-17` و `US-06`) یک وضعیت نیست؛ به‌معنای «هر گزارشی که `status_code <> 'CLOSED'` است» می‌باشد و نباید ردیفی در این جدول داشته باشد. «نیازمند پیگیری» نیز فعلاً برچسب است، نه وضعیت (پرسش باز ۷).
+> **تعریف «باز»:** در `FR-17`، `US-06` و `US-17`، «باز» یک وضعیت نیست؛ به‌معنای هر گزارشی است که `status_code <> 'CLOSED'` باشد.
 
 ### ۴.۳. `priorities` — سطوح اولویت
 
@@ -247,21 +260,22 @@ erDiagram
 | code | label_fa | مستند مرجع |
 |---|---|---|
 | `LIGHTING` | روشنایی | `US-01.feature` |
-| `HVAC` | تهویه | `README.md` |
-| `ELEVATOR` | آسانسور | `README.md` |
-| `ELECTRICAL` | برق | `README.md` |
-| `PROJECTOR` | پروژکتور | `README.md` |
-| `OTHER` | سایر | پیشنهادی (پوشش موارد دیگر) |
+| `HVAC` | تهویه | `README.md`، `US-01` |
+| `ELEVATOR` | آسانسور | `README.md`، `US-01` |
+| `ELECTRICAL` | برق | `README.md`، `US-01` |
+| `PROJECTOR` | پروژکتور | `README.md`، `US-01` |
+| `PLUMBING` | لوله‌کشی | `US-01` (`github-issues.md`) |
+| `OTHER` | سایر | `US-01` (`github-issues.md`) |
 
 ### ۴.۵. `notification_channels` — کانال‌های اعلان
 
 | code | label_fa | وضعیت |
 |---|---|---|
-| `IN_APP` | داخل سامانه | **تأییدنشده** |
-| `SMS` | پیامک | **تأییدنشده** |
-| `EMAIL` | ایمیل | **تأییدنشده** |
+| `IN_APP` | داخل سامانه | ✅ **پیش‌فرض نسخهٔ اول** (`US-16`) |
+| `SMS` | پیامک | اختیاری / آینده (پرسش باز ۸) |
+| `EMAIL` | ایمیل | اختیاری / آینده (پرسش باز ۸) |
 
-> ⚠️ **پرسش باز ۸:** هیچ کانالی در نیازمندی‌ها تأیید نشده است. این سه مقدار فقط به‌عنوان **دادهٔ نمونه** درج شده‌اند و باید پس از تصمیم‌گیری تیم نهایی شوند.
+> **پرسش باز ۸:** کانال اصلی نسخهٔ اول اعلان داخل سامانه (`IN_APP`) است؛ افزودن پیامک یا ایمیل در مراحل بعدی بدون تغییر schema و تنها با فعال‌سازی آداپتور (`software-architecture.md`) ممکن است.
 
 ## ۵. جداول اصلی (Entities)
 
@@ -281,7 +295,7 @@ erDiagram
 
 **نکته:** `US-15.feature` الزام می‌کند پیام خطای ورود مشخص نکند کدام فیلد اشتباه است. این یک قاعدهٔ **لایهٔ اپلیکیشن** است، نه محدودیت داده.
 
-> ⚠️ **پرسش باز ۹ (مهم):** اگر تصمیم تیم این باشد که یک کاربر می‌تواند **چند نقش** داشته باشد، باید ستون `role_code` حذف و جدول `user_roles (user_id, role_code)` اضافه شود. مدل فعلی بر پایهٔ **یک نقش per کاربر** است و با `class-diagram.md` (که ارث‌بری دارد) هم‌خوان است، ولی با `domain-model.md` (که نقش را Value Object چندمقداری دیده) هم‌خوان نیست. **پس از پاسخ به پرسش باز ۹، هر سه سند باید هم‌زمان به‌روزرسانی شوند.**
+> **سیاست هم‌ترازشده (تک‌نقش در نسخهٔ اول):** در نسخهٔ اول هر کاربر دارای یک نقش (`role_code`) است که با ارث‌بری در [`class-diagram.md`](../analysis/class-diagram.md) هم‌خوانی دارد. در صورت نیاز به چندنقشی در نسخه‌های آینده، ستون `role_code` به جدول میانی `user_roles (user_id, role_code)` تبدیل می‌شود.
 
 ### ۵.۲. `fault_reports` — گزارش‌های خرابی
 
@@ -303,7 +317,7 @@ erDiagram
 
 **محدودیت ترکیبی:** `UNIQUE (id, reporter_id)` — برای اینکه جدول بازخورد بتواند تضمین کند فقط گزارش‌دهندهٔ همان گزارش تأیید می‌کند (بخش ۶).
 
-> **نکتهٔ D2:** `location_text` عمداً متن آزاد است چون `US-01.feature` محل را به‌صورت یک فیلد متنی تعریف کرده است. اگر دامنهٔ سامانه گسترش یابد (ابهام `README.md` دربارهٔ خوابگاه و فضاهای اداری)، در آینده می‌توان `location_text` را نگه داشت و جدول ساختاریافتهٔ `locations` را به‌عنوان مکمل اضافه کرد. `class-diagram.md` فعلاً نسخهٔ ساختاریافته را نشان می‌دهد و این تفاوت باید در بازبینی هم‌راستا شود.
+> **نکتهٔ D2:** `location_text` متن آزاد (تا ۲۵۵ کاراکتر) است که با `US-01.feature` و ویژگی `محل_خرابی` در `class-diagram.md` هم‌راستاست. اگر دامنهٔ سامانه به خوابگاه‌ها و فضاهای اداری گسترش یابد، می‌توان جدول ساختاریافتهٔ `locations` را به‌عنوان مکمل اضافه کرد.
 
 > **نکتهٔ D6:** حذف فیزیکی ردیف مجاز نیست (`NFR-05`). بستن گزارش با `status_code = 'CLOSED'` و مقدارگرفتن `closed_at` انجام می‌شود.
 
@@ -346,8 +360,7 @@ erDiagram
 | `assigned_at` | `timestamptz` | خیر | `now()` | — | زمان تخصیص | — |
 | `status` | `varchar(20)` | خیر | `'ASSIGNED'` | `CHECK (status IN ('ASSIGNED','STARTED','DONE','CANCELLED'))` | وضعیت تخصیص | `US-12`، `US-13` |
 
-> ⚠️ **پرسش باز ۵:** آیا یک گزارش می‌تواند هم‌زمان چند تخصیص فعال داشته باشد؟ مدل فعلی این را **مجاز** می‌داند (چند ردیف per report). اگر تصمیم نهایی «یک تعمیرکار در هر لحظه» باشد، باید یک **ایندکس یگانهٔ جزئی** اضافه شود:
-> `CREATE UNIQUE INDEX ... ON report_assignments (report_id) WHERE status IN ('ASSIGNED','STARTED');`
+> **سیاست هم‌ترازشده (یک تعمیرکار فعال):** طبق `US-08`، هر گزارش در هر لحظه حداکثر به یک تعمیرکار فعال تخصیص داده می‌شود و تخصیص مجدد، ردیف قبلی را به وضعیت `CANCELLED` می‌برد. این قاعده با ایندکس یگانهٔ جزئی `uq_assignments_active_report` در سطح پایگاه‌داده تضمین می‌شود.
 
 ### ۵.۶. `repair_results` — نتایج تعمیر
 
@@ -357,9 +370,10 @@ erDiagram
 | `report_id` | `bigint` | خیر | — | FK → `fault_reports.id` | گزارش | `FR-12`، `US-13` |
 | `technician_id` | `bigint` | خیر | — | FK → `users.id` | ثبت‌کننده | `US-13` |
 | `description` | `text` | خیر | — | `CHECK (btrim(description) <> '')` | توضیحات اقدامات | `FR-12` |
+| `attachment_ref` | `varchar(500)` | بله | NULL | — | مسیر تصویر اختیاری نتیجه | `US-13` |
 | `recorded_at` | `timestamptz` | خیر | `now()` | — | زمان ثبت | — |
 
-> **نکتهٔ D4:** چند نتیجه per گزارش مجاز است تا اگر مسیر «بازگشت پس از رد» (`AD-06`) تأیید شد، چرخهٔ تعمیر تکرارشدنی باشد (پرسش باز ۷).
+> **نکتهٔ D4:** چند نتیجه per گزارش مجاز است تا پس از رد تعمیر (`NEEDS_FOLLOWUP`)، چرخهٔ تعمیر تکرارشدنی باشد.
 
 ### ۵.۷. `report_feedbacks` — بازخورد گزارش‌دهنده (تأیید/رد)
 
@@ -393,7 +407,7 @@ erDiagram
 | `details` | `jsonb` | بله | NULL | — | جزئیات (مثلاً دلیل رد) | `US-05.feature` |
 | `occurred_at` | `timestamptz` | خیر | `now()` | — | زمان وقوع | `US-10` |
 
-**مقادیر مجاز `action_code`:** `REPORT_SUBMITTED`، `SUPPLEMENTARY_INFO_ADDED`، `INFO_REQUESTED`، `INFO_PROVIDED`، `PRIORITY_ASSIGNED`، `TECHNICIAN_ASSIGNED`، `REPAIR_STARTED`، `REPAIR_RESULT_RECORDED`، `REPAIR_APPROVED`، `REPAIR_REJECTED`، `REPORT_CLOSED`.
+**مقادیر مجاز `action_code`:** `REPORT_SUBMITTED`، `SUPPLEMENTARY_INFO_ADDED`، `INFO_REQUESTED`، `INFO_PROVIDED`، `PRIORITY_ASSIGNED`، `TECHNICIAN_ASSIGNED`، `REPAIR_STARTED`، `REPAIR_RESULT_RECORDED`، `REPAIR_APPROVED`، `REPAIR_REJECTED`، `STATUS_CHANGED`، `REPORT_CLOSED`.
 
 > **نکته:** این جدول **append-only** است. `UPDATE` و `DELETE` روی آن مجاز نیست و باید با مجوزهای پایگاه‌داده یا تریگر مسدود شود (`NFR-05`).
 
@@ -451,7 +465,7 @@ erDiagram
 | قاعده | دلیل | مستند مرجع |
 |---|---|---|
 | تأیید فقط در وضعیت `REPAIRED` | قاعدهٔ بین‌جدولی | `US-05.feature` |
-| تغییر وضعیت فقط از طریق انتقال‌های مجاز | وابسته به پرسش باز ۴ | `activity.md` |
+| تغییر وضعیت فقط از طریق انتقال‌های مجاز | قاعدهٔ بین‌جدولی (`report_status_transitions`) | `US-09`، بخش ۸ |
 | `closed_at` هنگام `CLOSED` پر باشد | قاعدهٔ بین‌ستونیِ وابسته به جدول مرجع | `US-05.feature` |
 | دسترسی مبتنی بر نقش | قاعدهٔ لایهٔ اپلیکیشن | `FR-02`، `US-15.feature` |
 | پیام خطای ورود مبهم باشد | قاعدهٔ لایهٔ اپلیکیشن | `US-15.feature` |
@@ -464,9 +478,9 @@ erDiagram
 | `fault_reports` | `(report_no)` | UNIQUE | جست‌وجو با شناسهٔ نمایشی |
 | `fault_reports` | `(reporter_id, created_at DESC)` | عادی | «گزارش‌های من»، `FR-05`، `US-03` |
 | `fault_reports` | `(status_code, priority_code, created_at DESC)` | عادی | فهرست و فیلتر گزارش‌های باز، `FR-08`، `US-06` |
-| `fault_reports` | `(report_id)` روی `(status_code)` WHERE `status_code <> 'CLOSED'` | جزئی | کوئری «گزارش‌های باز» و داشبورد، `FR-17` |
+| `fault_reports` | `(created_at DESC)` WHERE `status_code <> 'CLOSED'` | جزئی | کوئری «گزارش‌های باز» و داشبورد، `FR-17` |
 | `report_assignments` | `(technician_id, status)` | عادی | «مأموریت‌های من»، `FR-10`، `US-11` |
-| `report_assignments` | `(report_id)` WHERE `status IN ('ASSIGNED','STARTED')` | جزئی (اختیاری) | فقط اگر پاسخ پرسش باز ۵ «یک تعمیرکار هم‌زمان» باشد |
+| `report_assignments` | `(report_id)` WHERE `status IN ('ASSIGNED','STARTED')` | UNIQUE جزئی | تضمین یک تعمیرکار فعال هم‌زمان (`US-08`) |
 | `report_feedbacks` | `(report_id, repair_result_id)` | UNIQUE | ایدمپوتنسی تأیید، `US-05.feature` |
 | `report_history` | `(report_id, occurred_at DESC)` | عادی | نمایش تاریخچه، `FR-16`، `US-10` |
 | `notifications` | `(recipient_id, is_read, created_at DESC)` | عادی | فهرست اعلان‌های خوانده‌نشده |
@@ -474,18 +488,22 @@ erDiagram
 
 ## ۸. ماشین حالت در داده
 
-جدول `report_status_transitions` (اختیاری) ماشین حالت را از کد به **داده** منتقل می‌کند و مستقیماً به پرسش باز ۴ پاسخ می‌دهد:
+جدول `report_status_transitions` ماشین حالت رسمی سامانه را در سطح داده تعریف می‌کند (هم‌راستا با `US-09`، `US-14`، `US-05` و `AD-06`):
 
-| from_status_code | to_status_code | action_code | وضعیت |
+| from_status_code | to_status_code | action_code | مرجع |
 |---|---|---|---|
-| `SUBMITTED` | `ASSIGNED` | `TECHNICIAN_ASSIGNED` | ✅ تأییدشده (`AD-03`، `FR-09`) |
-| `ASSIGNED` | `IN_REPAIR` | `REPAIR_STARTED` | ✅ تأییدشده (`AD-04`، `US-12`) |
-| `IN_REPAIR` | `REPAIRED` | `REPAIR_RESULT_RECORDED` | ✅ تأییدشده (`AD-04`، `US-13`) |
-| `REPAIRED` | `CLOSED` | `REPAIR_APPROVED` | ✅ تأییدشده (`AD-05`، `US-05.feature`) |
-| `REPAIRED` | ؟ | `REPAIR_REJECTED` | ❓ **پرسش باز ۷** |
-| `IN_REPAIR` | ؟ (انتظار اطلاعات) | `INFO_REQUESTED` | ❓ **پرسش باز ۶** |
+| `SUBMITTED` | `ASSIGNED` | `TECHNICIAN_ASSIGNED` | `AD-03`، `FR-09`، `US-08` |
+| `SUBMITTED` | `NEEDS_INFO` | `INFO_REQUESTED` | `AD-03`، `AD-06` |
+| `NEEDS_INFO` | `SUBMITTED` | `INFO_PROVIDED` | `AD-06`، `US-04` |
+| `ASSIGNED` | `IN_REPAIR` | `REPAIR_STARTED` | `AD-04`، `US-12` |
+| `IN_REPAIR` | `NEEDS_INFO` | `INFO_REQUESTED` | `AD-04`، `US-14` |
+| `NEEDS_INFO` | `IN_REPAIR` | `INFO_PROVIDED` | `US-14`، `US-04` |
+| `IN_REPAIR` | `REPAIRED` | `REPAIR_RESULT_RECORDED` | `AD-04`، `US-13` |
+| `REPAIRED` | `CLOSED` | `REPAIR_APPROVED` | `AD-05`، `US-05.feature` |
+| `REPAIRED` | `NEEDS_FOLLOWUP` | `REPAIR_REJECTED` | `AD-05`، `US-05`، `US-09` |
+| `NEEDS_FOLLOWUP` | `ASSIGNED` | `TECHNICIAN_ASSIGNED` | `AD-06`، `US-08` |
 
-مزیت: انتقال‌های تأییدشده همین حالا قابل seed هستند و انتقال‌های نامشخص بعداً **فقط با درج ردیف** اضافه می‌شوند، بدون تغییر کد.
+مزیت: کنترل انتقال‌های مجاز در یک نقطهٔ متمرکز انجام می‌شود و تغییر سیاست‌های وضعیت بدون تغییر ساختار کد ممکن است (`ADR-06`).
 
 ## ۹. یادداشت‌های نرمال‌سازی و نگهداشت
 
@@ -569,13 +587,15 @@ INSERT INTO roles (code, label_fa, sort_order) VALUES
     ('MANAGER',          'مدیر',            50);
 
 INSERT INTO report_statuses (code, label_fa, sort_order) VALUES
-    ('SUBMITTED', 'ثبت‌شده',          10),
-    ('ASSIGNED',  'ارجاع‌شده',        20),
-    ('IN_REPAIR', 'در حال تعمیر',     30),
-    ('REPAIRED',  'تعمیر انجام‌شده',  40),
-    ('CLOSED',    'بسته‌شده',         50);
+    ('SUBMITTED',      'ثبت‌شده',                10),
+    ('ASSIGNED',       'ارجاع‌شده',              20),
+    ('IN_REPAIR',      'در حال تعمیر',           30),
+    ('NEEDS_INFO',     'نیازمند اطلاعات تکمیلی', 35),
+    ('REPAIRED',       'تعمیر انجام‌شده',        40),
+    ('NEEDS_FOLLOWUP', 'نیازمند پیگیری',         45),
+    ('CLOSED',         'بسته‌شده',               50);
 
--- سطوح اولویت موقت هستند (پرسش باز ۳)
+-- سطوح اولویت فعلی (معیار دقیق: پرسش باز ۳)
 INSERT INTO priorities (code, label_fa, sort_order) VALUES
     ('LOW',    'کم',    10),
     ('MEDIUM', 'متوسط', 20),
@@ -588,9 +608,10 @@ INSERT INTO equipment_types (code, label_fa, sort_order) VALUES
     ('ELEVATOR',   'آسانسور',  30),
     ('ELECTRICAL', 'برق',      40),
     ('PROJECTOR',  'پروژکتور', 50),
-    ('OTHER',      'سایر',     60);
+    ('PLUMBING',   'لوله‌کشی', 60),
+    ('OTHER',      'سایر',     70);
 
--- کانال‌ها تأییدنشده‌اند (پرسش باز ۸)
+-- کانال پیش‌فرض نسخه اول IN_APP است (پرسش باز ۸)
 INSERT INTO notification_channels (code, label_fa) VALUES
     ('IN_APP', 'داخل سامانه'),
     ('SMS',    'پیامک'),
@@ -676,11 +697,12 @@ CREATE TABLE report_assignments (
 
 -- ۸) نتیجهٔ تعمیر
 CREATE TABLE repair_results (
-    id             bigserial PRIMARY KEY,
-    report_id      bigint       NOT NULL REFERENCES fault_reports(id),
-    technician_id  bigint       NOT NULL REFERENCES users(id),
-    description    text         NOT NULL,
-    recorded_at    timestamptz  NOT NULL DEFAULT now(),
+    id              bigserial PRIMARY KEY,
+    report_id       bigint       NOT NULL REFERENCES fault_reports(id),
+    technician_id   bigint       NOT NULL REFERENCES users(id),
+    description     text         NOT NULL,
+    attachment_ref  varchar(500),
+    recorded_at     timestamptz  NOT NULL DEFAULT now(),
     CONSTRAINT ck_repair_result_description CHECK (btrim(description) <> '')
 );
 
@@ -716,7 +738,7 @@ CREATE TABLE report_history (
         'REPORT_SUBMITTED','SUPPLEMENTARY_INFO_ADDED','INFO_REQUESTED',
         'INFO_PROVIDED','PRIORITY_ASSIGNED','TECHNICIAN_ASSIGNED',
         'REPAIR_STARTED','REPAIR_RESULT_RECORDED','REPAIR_APPROVED',
-        'REPAIR_REJECTED','REPORT_CLOSED'
+        'REPAIR_REJECTED','STATUS_CHANGED','REPORT_CLOSED'
     ))
 );
 
@@ -740,7 +762,7 @@ CREATE TABLE notifications (
         CHECK (is_read = (read_at IS NOT NULL))
 );
 
--- ۱۲) ماشین حالت (اختیاری – پاسخ به پرسش باز ۴)
+-- ۱۲) ماشین حالت (هم‌راستا با US-09، US-14، US-05، AD-06)
 CREATE TABLE report_status_transitions (
     from_status_code varchar(30) NOT NULL REFERENCES report_statuses(code),
     to_status_code   varchar(30) NOT NULL REFERENCES report_statuses(code),
@@ -749,14 +771,18 @@ CREATE TABLE report_status_transitions (
     PRIMARY KEY (from_status_code, to_status_code, action_code)
 );
 
--- فقط انتقال‌های تأییدشده seed می‌شوند؛
--- انتقال‌های نامشخص (پرسش باز ۶ و ۷) عمداً درج نشده‌اند.
 INSERT INTO report_status_transitions
     (from_status_code, to_status_code, action_code) VALUES
-    ('SUBMITTED', 'ASSIGNED',  'TECHNICIAN_ASSIGNED'),
-    ('ASSIGNED',  'IN_REPAIR', 'REPAIR_STARTED'),
-    ('IN_REPAIR', 'REPAIRED',  'REPAIR_RESULT_RECORDED'),
-    ('REPAIRED',  'CLOSED',    'REPAIR_APPROVED');
+    ('SUBMITTED',      'ASSIGNED',       'TECHNICIAN_ASSIGNED'),
+    ('SUBMITTED',      'NEEDS_INFO',     'INFO_REQUESTED'),
+    ('NEEDS_INFO',     'SUBMITTED',      'INFO_PROVIDED'),
+    ('ASSIGNED',       'IN_REPAIR',      'REPAIR_STARTED'),
+    ('IN_REPAIR',      'NEEDS_INFO',     'INFO_REQUESTED'),
+    ('NEEDS_INFO',     'IN_REPAIR',      'INFO_PROVIDED'),
+    ('IN_REPAIR',      'REPAIRED',       'REPAIR_RESULT_RECORDED'),
+    ('REPAIRED',       'CLOSED',         'REPAIR_APPROVED'),
+    ('REPAIRED',       'NEEDS_FOLLOWUP', 'REPAIR_REJECTED'),
+    ('NEEDS_FOLLOWUP', 'ASSIGNED',       'TECHNICIAN_ASSIGNED');
 
 -- ۱۳) ایندکس‌ها
 CREATE INDEX ix_fault_reports_reporter
@@ -768,6 +794,9 @@ CREATE INDEX ix_fault_reports_open
     WHERE status_code <> 'CLOSED';
 CREATE INDEX ix_assignments_technician
     ON report_assignments (technician_id, status);
+CREATE UNIQUE INDEX uq_assignments_active_report
+    ON report_assignments (report_id)
+    WHERE status IN ('ASSIGNED', 'STARTED');
 CREATE INDEX ix_history_report
     ON report_history (report_id, occurred_at DESC);
 CREATE INDEX ix_notifications_recipient
@@ -775,7 +804,7 @@ CREATE INDEX ix_notifications_recipient
 CREATE INDEX ix_supp_info_report
     ON report_supplementary_info (report_id, created_at);
 
--- ۱۴) داشبورد – VIEW (نه جدول)
+-- ۱۴) داشبورد – VIEW (Read Model)
 CREATE VIEW v_dashboard_summary AS
 SELECT
     count(*) FILTER (WHERE status_code <> 'CLOSED')                    AS open_reports,
@@ -783,23 +812,29 @@ SELECT
                        AND status_code <> 'CLOSED')                    AS urgent_open_reports,
     count(*)                                                            AS total_reports
 FROM fault_reports;
+
+CREATE VIEW v_dashboard_status_counts AS
+SELECT
+    s.code       AS status_code,
+    s.label_fa   AS status_label_fa,
+    count(r.id)  AS report_count
+FROM report_statuses s
+LEFT JOIN fault_reports r ON r.status_code = s.code
+GROUP BY s.code, s.label_fa, s.sort_order
+ORDER BY s.sort_order;
 ```
 
 ## ۱۲. نکات و پرسش‌های باز
 
-پرسش‌های باز موجود در [`activity.md`](activity.md) که مستقیماً بر مدل داده اثر می‌گذارند، به‌همراه پرسش‌های جدیدی که خود مدل داده ایجاد کرده است:
+پرسش‌های باز موجود در [`activity.md`](../analysis/activity.md) که مستقیماً بر مدل داده اثر می‌گذارند، به‌همراه پرسش‌های جدیدی که خود مدل داده ایجاد کرده است:
 
-### ۱۲.۱. پرسش‌های باز اثرگذار بر مدل داده
+### ۱۲.۱. پرسش‌های باز اثرگذار بر مدل داده (از `activity.md`)
 
 | # | پرسش | اثر بر مدل داده | مرجع |
 |---|---|---|---|
-| ۳ | سطوح و معیارهای اولویت چیست؟ | مقادیر `priorities` موقت‌اند | `activity.md` |
-| ۴ | فهرست رسمی وضعیت‌ها و انتقال‌های مجاز چیست؟ | محتوای `report_statuses` و `report_status_transitions` | `activity.md` |
-| ۵ | یک گزارش به یک یا چند تعمیرکار تخصیص می‌یابد؟ | افزودن ایندکس یگانهٔ جزئی در صورت «یک تعمیرکار» | `activity.md` |
-| ۶ | چه کسانی مجاز به درخواست/ارائهٔ اطلاعات هستند؟ | کنترل در لایهٔ اپلیکیشن؛ ستون‌ها فعلاً عمومی‌اند | `activity.md` |
-| ۷ | پس از رد تعمیر چه اتفاقی می‌افتد؟ | انتقال جدید در `report_status_transitions`؛ شاید ستون `is_flagged_for_followup` | `activity.md` |
-| ۸ | کانال اعلان چیست؟ | مقادیر `notification_channels` تأییدنشده | `activity.md` |
-| ۹ | آیا یک کاربر می‌تواند چند نقش داشته باشد؟ | **تعیین‌کننده:** ستون `role_code` یا جدول `user_roles` | `activity.md` |
+| ۳ | معیارهای دقیق سطوح اولویت چیست؟ | مقادیر `priorities` فعلی تعریف شده‌اند؛ معیار تعیین آن‌ها باز است | `activity.md` |
+| ۸ | آیا کانال‌های پیامک/ایمیل فعال می‌شوند؟ | `IN_APP` قطعی است؛ `SMS`/`EMAIL` برای آینده آماده شده‌اند | `activity.md` |
+| ۹ | آیا مدیر دسترسی فراتر از داشبورد می‌گیرد؟ | در صورت نیاز، مجوزهای لایهٔ برنامه گسترش می‌یابند | `activity.md` |
 | ۱۰ | روش احراز هویت و بازیابی رمز چیست؟ | ممکن است جدول `password_reset_tokens` و `login_attempts` لازم شود | `activity.md` |
 
 ### ۱۲.۲. پرسش‌های باز جدید (ایجادشده توسط مدل داده)
@@ -809,15 +844,18 @@ FROM fault_reports;
 | ۱۱ | فرمت و روش تولید `report_no` چیست؟ (توالی، تصادفی، شامل سال؟) | `R-` + توالی یکتا؛ الگوی دقیق باید تعیین شود |
 | ۱۲ | آیا حذف منطقی گزارش لازم است یا بستن (`CLOSED`) کافی است؟ | فعلاً بستن کافی است (`NFR-05`) |
 | ۱۳ | آیا ثبت تلاش‌های ورود ناموفق برای audit لازم است؟ | در مستندات الزام نشده؛ در صورت نیاز جدول `login_attempts` اضافه شود |
-| ۱۴ | آیا محل خرابی باید ساختاریافته شود (ساختمان/طبقه/اتاق)؟ | تا تعیین ابهام دامنه، `location_text` کافی است (تصمیم D2) |
+| ۱۴ | آیا محل خرابی در آینده ساختاریافته می‌شود (ساختمان/طبقه/اتاق)؟ | تا تعیین ابهام دامنه، `location_text` کافی است (تصمیم D2) |
 | ۱۵ | سیاست نگهداشت و آرشیو گزارش‌های بسته‌شده چیست؟ | باید در `NFR-05` یا سند جداگانه تعیین شود |
 
-### ۱۲.۳. ناسازگاری‌هایی که باید در بازبینی حل شوند
+### ۱۲.۳. موارد هم‌ترازشده در بازبینی
 
-1. **`location_text` در برابر `Location` ساختاریافته:** `class-diagram.md` و `domain-model.md` محل را ساختاریافته مدل کرده‌اند، اما `US-01.feature` آن را یک فیلد متنی می‌داند. تصمیم D2 این سند، متن آزاد است. باید یکی از دو سند همراستا شود.
-2. **ارث‌بری نقش در برابر ستون `role_code`:** `class-diagram.md` از ارث‌بری استفاده می‌کند، `domain-model.md` نقش را Value Object چندمقداری دیده و این سند یک ستون واحد دارد. پاسخ پرسش باز ۹ باید **هر سه سند را هم‌زمان** به‌روزرسانی کند.
-3. **`Dashboard`:** در `class-diagram.md` یک کلاس است، در این سند یک `VIEW`. این تفاوت عمدی است و باید در `class-diagram.md` با برچسب `Read Model` شفاف‌تر شود.
+1. **`location_text` در برابر `Location`:** [`class-diagram.md`](../analysis/class-diagram.md) به ویژگی متنی `محل_خرابی` هم‌راستا شد تا با `US-01.feature` و تصمیم D2 این سند یکسان باشد.
+2. **تک‌نقشی در نسخهٔ اول (تصمیم D9):** هر کاربر یک نقش (`users.role_code`) دارد که با ارث‌بری در `class-diagram.md` هم‌خوان است.
+3. **`Dashboard`:** در `class-diagram.md` با stereotype `<<read model>>` و در این سند با نمای `v_dashboard_summary` و `v_dashboard_status_counts` مدل شده است.
+4. **وضعیت‌ها، تجهیزات و نتیجهٔ تعمیر:** ۷ وضعیت رسمی، `PLUMBING` (`لوله‌کشی`) و ستون `attachment_ref` روی `repair_results` با `github-issues.md` هم‌تراز شدند.
 
 ---
+
+**وضعیت سند:** نسخه بازبینی‌شده (Reviewed Draft) – هم‌راستا با مستندات تحلیل و معماری
 
 **وضعیت سند:** نسخه اولیه (Draft) – آماده بازبینی

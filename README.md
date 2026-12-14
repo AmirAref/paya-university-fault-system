@@ -21,20 +21,15 @@
 
 | مستند | مسیر فایل | توضیح کوتاه | تهیه‌کننده | بازبین |
 |-------|-----------|-------------|----------|--------|
-| سند User Stories | [`docs/analysis/user-story.md`](docs/analysis/user-story.md) | شناسایی بازیگران و قابلیت‌های اصلی سیستم | امیرحسن عارف اصل | ارشیا همتی‌زاده |
-| نمودار Activity | [`docs/analysis/activity.md`](docs/analysis/activity.md) | مدل‌سازی جریان کامل فرایند گزارش تا رفع خرابی | ارشیا همتی‌زاده | رضا آدوسی |
-| سند نیازمندی‌ها | [`docs/analysis/requirements-specification.md`](docs/analysis/requirements-specification.md) | نیازمندی‌های عملکردی و غیرعملکردی | رضا آدوسی | امیرحسن عارف اصل |
-| روش تحقیق و منابع | [`docs/research-and-sources.md`](docs/research-and-sources.md) | نحوهٔ تحقیق و منابع استفاده‌شده | همه اعضا | - |
-
----
-
-## وضعیت فعلی پروژه
-
-در این مرحله فقط تحلیل اولیه و مستندسازی انجام شده است. هنوز کدنویسی و پیاده‌سازی انجام نشده.
-
-**ابهام باقی‌مانده:**
-- دامنه دقیق سامانه (فقط فضاهای آموزشی و عمومی یا شامل خوابگاه‌ها و فضاهای اداری؟)
-- نیاز یا عدم نیاز به اضافه کردن Sequence Diagram در مراحل بعدی
+| سند User Stories | [`docs/analysis/user-story.md`](docs/analysis/user-story.md) | شناسایی بازیگران و ۱۷ داستان کاربر | امیرحسن عارف اصل | ارشیا همتی‌زاده |
+| سند نیازمندی‌ها | [`docs/analysis/requirements-specification.md`](docs/analysis/requirements-specification.md) | نیازمندی‌های کارکردی و غیرکارکردی (`FR`/`NFR`) | رضا آدوسی | امیرحسن عارف اصل |
+| نمودار Activity | [`docs/analysis/activity.md`](docs/analysis/activity.md) | مدل‌سازی جریان کامل فرایند گزارش تا رفع خرابی (`AD-01`–`AD-06`) | ارشیا همتی‌زاده | رضا آدوسی |
+| نمودار Class | [`docs/analysis/class-diagram.md`](docs/analysis/class-diagram.md) | مدل دامنه و ساختار کلاس‌های اصلی (`CD-01`) | ارشیا همتی‌زاده | امیرحسن عارف اصل |
+| Issueها و سناریوهای Gherkin | [`docs/github-issues.md`](docs/github-issues.md) و [`features/`](features/) | معیارهای پذیرش داستان‌ها و سناریوهای رفتاری | امیرحسن عارف اصل | تیم |
+| معماری نرم‌افزار | [`docs/design/software-architecture.md`](docs/design/software-architecture.md) | معماری ماژولار لایه‌ای، نمودارهای Sequence و ADRها | ارشیا همتی‌زاده | رضا آدوسی |
+| مدل داده | [`docs/design/data-model.md`](docs/design/data-model.md) | ERD، جداول، محدودیت‌ها، ماشین حالت و DDL مرجع | ارشیا همتی‌زاده | رضا آدوسی |
+| طرح اولیه رابط کاربری | [`docs/design/ui-wireframes.md`](docs/design/ui-wireframes.md) | وایرفریم صفحات `SCR-01` تا `SCR-12` و ناوبری نقش‌محور | ارشیا همتی‌زاده، رضا آدوسی | امیرحسن عارف اصل |
+| روش تحقیق و منابع | [`docs/research-and-sources.md`](docs/research-and-sources.md) | چارچوب تحلیل، استانداردها و منابع فنی | همه اعضا | - |
 
 ---
 
