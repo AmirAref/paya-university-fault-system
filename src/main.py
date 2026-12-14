@@ -18,7 +18,7 @@ from src.core.logging import configure_logging
 from src.reports.router import router as reports_router
 from src.users.router import router as users_router
 
-configure_logging()
+configure_logging(level=settings.log_level_int)
 logger = logging.getLogger(__name__)
 
 

@@ -1,7 +1,18 @@
-from typing import Any, Literal, Self
+import logging
+from typing import Any, Final, Literal, Self
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LogLevelName = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+_LOG_LEVEL_MAP: Final[dict[LogLevelName, int]] = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL,
+}
 
 
 class Settings(BaseSettings):
@@ -24,7 +35,7 @@ class Settings(BaseSettings):
     database_password: str | None = None
 
     # Logging
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] | None = None
+    log_level: LogLevelName | None = None
 
     model_config = SettingsConfigDict(
         extra="ignore",
@@ -32,9 +43,21 @@ class Settings(BaseSettings):
         env_file=".env",
     )
 
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def normalize_log_level(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip().upper()
+        return value
+
     def model_post_init(self, context: Any, /) -> None:
         if self.log_level is None:
-            self.log_level = "WARNING" if self.environment == "prod" else "DEBUG"
+            self.log_level = "WARNING" if self.environment == "prod" else "INFO"
+
+    @property
+    def log_level_int(self) -> int:
+        """Numeric stdlib logging level corresponding to ``log_level``."""
+        return _LOG_LEVEL_MAP[self.log_level or "INFO"]
 
     @model_validator(mode="after")
     def validate_settings(self) -> Self:
